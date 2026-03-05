@@ -10,6 +10,10 @@ import { exportCommand } from './commands/export.js';
 import { tagCommand } from './commands/tag.js';
 import { searchCommand } from './commands/search.js';
 import { statsCommand } from './commands/stats.js';
+import { summarizeCommand } from './commands/summarize.js';
+import { gapCommand } from './commands/gap.js';
+import { prepCommand } from './commands/prep.js';
+import { resolveLlmConfig } from './config.js';
 
 const DEFAULT_OUTPUT_DIR = 'jobs';
 
@@ -25,6 +29,9 @@ Usage:
   jobsnap search <query> [--limit <n>] [--out <dir>]
   jobsnap stats [--export] [--out <dir>]
   jobsnap tag <job_id> [tags...] [--remove] [--clear]
+  jobsnap summarize <job_dir> [--provider <name>] [--model <name>]
+  jobsnap gap <job_dir> <resume.md> [--provider <name>] [--model <name>]
+  jobsnap prep <job_dir> [--provider <name>] [--model <name>]
   jobsnap export <job_dir> [--format <pdf|html>]
 
 Examples:
@@ -50,6 +57,10 @@ Examples:
   jobsnap tag 1436685 backend remote        # Add tags
   jobsnap tag 1436685 backend --remove      # Remove a tag
   jobsnap tag 1436685 --clear               # Clear all tags
+  jobsnap summarize jobs/1436685             # AI summary (default: ollama)
+  jobsnap summarize jobs/1436685 --provider openai --model gpt-4o-mini
+  jobsnap gap jobs/1436685 resume.md        # CV gap analysis
+  jobsnap prep jobs/1436685                 # Interview prep materials
   jobsnap export jobs/1436685               # Generate PDF (default)
   jobsnap export jobs/1436685 --format html # Generate HTML instead
 
@@ -120,6 +131,24 @@ function parseArgs(argv) {
         break;
       }
       result.tag = value;
+      continue;
+    }
+    if (token === '--provider') {
+      const value = args.shift();
+      if (!value || value.startsWith('-')) {
+        result.error = 'Missing value for --provider.';
+        break;
+      }
+      result.provider = value;
+      continue;
+    }
+    if (token === '--model') {
+      const value = args.shift();
+      if (!value || value.startsWith('-')) {
+        result.error = 'Missing value for --model.';
+        break;
+      }
+      result.model = value;
       continue;
     }
     if (token === '--export') {
@@ -316,6 +345,61 @@ export async function runCli(argv, { projectRoot = process.cwd() } = {}) {
         remove: parsed.remove,
         clear: parsed.clear
       });
+    }
+
+    if (command === 'summarize') {
+      const summJobDir = rest[0];
+      if (!summJobDir) {
+        // eslint-disable-next-line no-console
+        console.error('Missing job directory.');
+        // eslint-disable-next-line no-console
+        console.error('Usage: jobsnap summarize <job_dir> [--provider <name>] [--model <name>]');
+        return ExitCode.INVALID_ARGS;
+      }
+
+      const env = await loadDotEnv(path.join(projectRoot, '.env'));
+      const llmConfig = resolveLlmConfig(config, env);
+      if (parsed.provider) llmConfig.provider = parsed.provider;
+      if (parsed.model) llmConfig.model = parsed.model;
+
+      return await summarizeCommand(summJobDir, { llmConfig });
+    }
+
+    if (command === 'gap') {
+      const gapJobDir = rest[0];
+      const resumePath = rest[1];
+      if (!gapJobDir || !resumePath) {
+        // eslint-disable-next-line no-console
+        console.error('Missing arguments.');
+        // eslint-disable-next-line no-console
+        console.error('Usage: jobsnap gap <job_dir> <resume.md> [--provider <name>] [--model <name>]');
+        return ExitCode.INVALID_ARGS;
+      }
+
+      const env = await loadDotEnv(path.join(projectRoot, '.env'));
+      const llmConfig = resolveLlmConfig(config, env);
+      if (parsed.provider) llmConfig.provider = parsed.provider;
+      if (parsed.model) llmConfig.model = parsed.model;
+
+      return await gapCommand(gapJobDir, resumePath, { llmConfig });
+    }
+
+    if (command === 'prep') {
+      const prepJobDir = rest[0];
+      if (!prepJobDir) {
+        // eslint-disable-next-line no-console
+        console.error('Missing job directory.');
+        // eslint-disable-next-line no-console
+        console.error('Usage: jobsnap prep <job_dir> [--provider <name>] [--model <name>]');
+        return ExitCode.INVALID_ARGS;
+      }
+
+      const env = await loadDotEnv(path.join(projectRoot, '.env'));
+      const llmConfig = resolveLlmConfig(config, env);
+      if (parsed.provider) llmConfig.provider = parsed.provider;
+      if (parsed.model) llmConfig.model = parsed.model;
+
+      return await prepCommand(prepJobDir, { llmConfig });
     }
 
     if (command === 'export') {

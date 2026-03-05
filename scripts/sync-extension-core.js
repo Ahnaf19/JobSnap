@@ -7,8 +7,11 @@ const targetDir = path.join(rootDir, 'extension', 'core');
 
 async function syncCore() {
   await fs.mkdir(targetDir, { recursive: true });
-  const files = await fs.readdir(sourceDir);
-  const jsFiles = files.filter((file) => file.endsWith('.js'));
+  const entries = await fs.readdir(sourceDir, { withFileTypes: true });
+  // Only sync top-level .js files; skip subdirectories (e.g., llm/)
+  const jsFiles = entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
+    .map((entry) => entry.name);
 
   for (const file of jsFiles) {
     const src = path.join(sourceDir, file);

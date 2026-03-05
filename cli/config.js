@@ -17,3 +17,21 @@ export async function loadConfig(projectRoot) {
     throw new CliError(`Invalid jobsnap.config.json: ${err?.message ?? err}`, ExitCode.CONFIG_INVALID);
   }
 }
+
+/**
+ * Resolves LLM configuration from config file and environment variables.
+ * Environment variables take precedence over config file values.
+ *
+ * @param {Object} config - Loaded config object
+ * @param {Object} env - Loaded env object
+ * @returns {Object} - LLM config { provider, model, baseUrl, apiKey }
+ */
+export function resolveLlmConfig(config, env) {
+  const llmConfig = config.llm || {};
+  return {
+    provider: env.JOBSNAP_LLM_PROVIDER || llmConfig.provider || 'ollama',
+    model: env.JOBSNAP_LLM_MODEL || llmConfig.model || undefined,
+    baseUrl: env.JOBSNAP_LLM_BASE_URL || llmConfig.baseUrl || undefined,
+    apiKey: env.OPENAI_API_KEY || env.JOBSNAP_API_KEY || llmConfig.apiKey || undefined
+  };
+}
