@@ -70,7 +70,7 @@ export function validateJobSchema(job) {
  */
 export const INDEX_SCHEMA_V2 = {
   required: ['job_id', 'title', 'company', 'saved_at'],
-  optional: ['application_deadline', 'published', 'tags', 'metadata']
+  optional: ['application_deadline', 'published', 'tags', 'metadata', 'content_hash', 'paths', 'url', 'parser_version']
 };
 
 /**
@@ -134,10 +134,11 @@ export function validateIndexEntry(entry) {
  * Creates a v2.0-compatible index entry from a job object.
  *
  * @param {Object} job - Full job object (from job.json)
- * @returns {Object} - Minimal index entry
+ * @param {Object} [extras] - Optional extra fields (content_hash, paths, url)
+ * @returns {Object} - Index entry
  */
-export function createIndexEntry(job) {
-  return {
+export function createIndexEntry(job, extras = {}) {
+  const entry = {
     job_id: job.job_id,
     title: job.title,
     company: job.company,
@@ -152,4 +153,11 @@ export function createIndexEntry(job) {
       parser_version: job.parser_version
     }
   };
+
+  if (extras.url !== undefined) entry.url = extras.url;
+  if (extras.content_hash !== undefined) entry.content_hash = extras.content_hash;
+  if (extras.paths !== undefined) entry.paths = extras.paths;
+  if (extras.parser_version !== undefined) entry.parser_version = extras.parser_version;
+
+  return entry;
 }

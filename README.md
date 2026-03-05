@@ -3,18 +3,18 @@
   <h1>JobSnap</h1>
   <p><strong>Save BDJobs circulars before they disappear.</strong></p>
   <p>
-    <a href="https://github.com/Ahnaf19/jobsnap/releases"><img src="https://img.shields.io/badge/version-v1.0.0-ff6a3d" alt="Version" /></a>
+    <a href="https://github.com/Ahnaf19/jobsnap/releases"><img src="https://img.shields.io/badge/version-v2.1.0-ff6a3d" alt="Version" /></a>
     <a href="#requirements"><img src="https://img.shields.io/badge/node-18%2B-3c873a?logo=node.js&logoColor=white" alt="Node.js" /></a>
     <img src="https://img.shields.io/badge/javascript-ES2022-f7df1e?logo=javascript&logoColor=000" alt="JavaScript" />
     <img src="https://img.shields.io/badge/Chrome-MV3-4285f4?logo=googlechrome&logoColor=white" alt="Chrome" />
     <a href="#license"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
   </p>
   <p>
-    <a href="#installation">Installation</a> •
-    <a href="#quick-start">Quick Start</a> •
-    <a href="#documentation">Documentation</a> •
-    <a href="#features">Features</a> •
-    <a href="#roadmap">Roadmap</a>
+    <a href="#installation">Installation</a> &bull;
+    <a href="#quick-start">Quick Start</a> &bull;
+    <a href="#cli-commands">Commands</a> &bull;
+    <a href="#documentation">Documentation</a> &bull;
+    <a href="#architecture">Architecture</a>
   </p>
 </div>
 
@@ -24,8 +24,10 @@
 
 `JobSnap` fixes this:
 
-- 💻 **CLI:** `jobsnap save <url>`
-- 🌐 **Extension:** One-click from your browser
+- **CLI:** `jobsnap save <url>` - Save, search, tag, analyze
+- **Extension:** One-click from your browser
+- **AI:** Summarize, gap-analyze, interview-prep with local or cloud LLMs
+- **Multi-platform:** BDJobs + LinkedIn (extensible parser architecture)
 
 ![JobSnap demo](assets/jobsnap-demo.gif)
 
@@ -41,8 +43,21 @@ jobsnap save "https://bdjobs.com/jobs/details/1234567"
 - `job.json` - Structured data (programmatic access)
 - `raw.html` - Original page (future-proof re-parsing)
 
+Then organize, search, and analyze:
+
+```bash
+jobsnap list --by deadline --active       # What's urgent?
+jobsnap search "python backend"           # Find matching jobs
+jobsnap tag 1234567 backend remote        # Organize with tags
+jobsnap stats                             # Skill trends, company breakdown
+jobsnap summarize jobs/1234567            # AI-powered summary
+jobsnap gap jobs/1234567 resume.md        # CV gap analysis
+jobsnap prep jobs/1234567                 # Interview prep materials
+jobsnap export jobs/1234567               # PDF export
+```
+
 <div align="center">
-  <sub>Made with ❤️ for job seekers fighting paywalls</sub>
+  <sub>Made with love for job seekers fighting paywalls</sub>
 </div>
 
 ---
@@ -81,7 +96,7 @@ npm run jobsnap -- save "https://bdjobs.com/jobs/details/1436685"
 
 1. Open `chrome://extensions`
 2. Enable **Developer mode**
-3. Click **Load unpacked** → select `extension/` folder
+3. Click **Load unpacked** -> select `extension/` folder
 4. Click JobSnap icon on any BDJobs job page or paste the URL
 </details>
 
@@ -99,23 +114,28 @@ jobsnap save "https://bdjobs.com/jobs/details/1436685"
 
 ```
 jobs/1436685/
-  ├── raw.html       # Original snapshot
-  ├── job.json       # Structured data
-  └── job.md         # Clean Markdown
-jobs/index.jsonl     # Searchable catalog
+  raw.html       # Original snapshot
+  job.json       # Structured data
+  job.md         # Clean Markdown
+jobs/index.jsonl # Searchable catalog
 ```
 
-### Re-parse Old Jobs
+### Organize and Search
 
 ```bash
-jobsnap reparse jobs/1436685
+jobsnap tag 1436685 backend python        # Tag it
+jobsnap list --tag backend                 # Filter by tag
+jobsnap search "django"                    # Full-text search
+jobsnap stats                              # See trends
 ```
 
-Use this when:
+### AI Analysis (requires Ollama or OpenAI API key)
 
-- Parser improves in a new version
-- You want a different filename template
-- Job files get corrupted
+```bash
+jobsnap summarize jobs/1436685                     # Quick summary
+jobsnap gap jobs/1436685 my-resume.md              # What am I missing?
+jobsnap prep jobs/1436685                          # Interview questions
+```
 
 ### Batch Save Multiple Jobs
 
@@ -125,63 +145,86 @@ jobsnap save "https://bdjobs.com/jobs/details/1436686" --skip
 jobsnap save "https://bdjobs.com/jobs/details/1436687" --skip
 ```
 
-> [!TIP]
-> The `--skip` flag prevents overwriting jobs you've already saved.
+> **Tip:** The `--skip` flag prevents overwriting jobs you've already saved.
 
 ---
 
 ## Features
 
-| Feature                 | Description                                                         |
-| ----------------------- | ------------------------------------------------------------------- |
-| 🔒 **Offline-First**    | Your data stays on your disk. No cloud dependencies.                |
-| 🤖 **AI-Ready**         | Clean Markdown works seamlessly with ChatGPT, Claude, etc.          |
-| 🔄 **Future-Proof**     | Re-parse old snapshots if BDJobs changes their format.              |
-| ⚡ **Dual-Path Parser** | Extracts embedded JSON + text fallback for resilience.              |
-| 📋 **Stable Contract**  | v1.0 guarantees consistent output format across updates.            |
-| 🎨 **Flexible Output**  | Customize filenames with templates: `{title}_{company}_{job_id}.md` |
-| 🧪 **Tested**           | Unit tests, schema validation, fixture regression suite.            |
-| 🌐 **Two Interfaces**   | CLI for power users, Chrome extension for one-click saves.          |
-
----
-
-## Documentation
-
-### 📚 Guides
-
-- **[CLI Reference](docs/cli-reference.md)** - Complete command documentation
-- **[Contributing Guide](CONTRIBUTING.md)** - How to contribute to JobSnap
-- **[Release Notes v1.0](https://github.com/Ahnaf19/jobsnap/releases/tag/v1.0.0)** - What's new in v1.0
-
-### 📖 Sections
-
-- [Output Contract](#output-contract) - Guaranteed schema stability
-- [How It Works](#how-it-works) - Dual-path parsing explained
-- [Configuration](#configuration) - Config files and precedence
-- [Extension Guide](#extension-guide) - Chrome extension usage
-- [Roadmap](#roadmap) - Future plans (v2.0, v3.0)
-- [FAQ](#faq) - Common questions
+| Feature | Description |
+|---|---|
+| **Offline-First** | Your data stays on your disk. No cloud dependencies. |
+| **AI-Ready** | Clean Markdown works seamlessly with ChatGPT, Claude, etc. |
+| **LLM Integration** | Built-in summarize, gap analysis, interview prep (Ollama / OpenAI) |
+| **Full-Text Search** | Zero-dependency weighted search across all saved jobs |
+| **Tagging** | Organize jobs with custom tags, filter by tag |
+| **Stats Dashboard** | Skill frequency, company trends, deadline tracking, ASCII charts |
+| **PDF/HTML Export** | Generate polished PDFs or HTML reports |
+| **Multi-Platform** | BDJobs + LinkedIn parser (extensible plugin architecture) |
+| **Dual-Path Parser** | Extracts embedded JSON + text fallback for resilience |
+| **Stable Contract** | v1.0 guarantees consistent output format across updates |
+| **Flexible Output** | Customize filenames with templates: `{title}_{company}_{job_id}.md` |
+| **Tested** | 92+ tests: unit, schema, integration, fixture regression |
+| **Two Interfaces** | CLI for power users, Chrome extension for one-click saves |
 
 ---
 
 ## CLI Commands
 
-| Command                 | Description                       |
-| ----------------------- | --------------------------------- |
-| `jobsnap save <url>`    | Fetch and save a BDJobs circular  |
+| Command | Description |
+|---|---|
+| `jobsnap save <url>` | Fetch and save a job circular |
 | `jobsnap reparse <dir>` | Re-parse from existing `raw.html` |
-| `jobsnap --help`        | Show usage information            |
+| `jobsnap list` | List saved jobs with sorting and filtering |
+| `jobsnap search <query>` | Full-text search across all jobs |
+| `jobsnap stats` | Analytics dashboard with skill/company trends |
+| `jobsnap tag <job_id> [tags...]` | Add, remove, or view tags |
+| `jobsnap summarize <job_dir>` | AI-generated job summary |
+| `jobsnap gap <job_dir> <resume>` | CV gap analysis |
+| `jobsnap prep <job_dir>` | Interview preparation materials |
+| `jobsnap export <job_dir>` | Export to PDF or HTML |
 
 ### Common Options
 
-| Option                 | Description                   | Example                                      |
-| ---------------------- | ----------------------------- | -------------------------------------------- |
-| `--out <dir>`          | Custom output directory       | `--out ./my-jobs`                            |
-| `--skip`               | Skip if job already exists    | `--skip`                                     |
-| `--template <pattern>` | Filename template             | `--template "{title}_{company}_{job_id}.md"` |
-| `--dry-run`            | Preview paths without writing | `--dry-run`                                  |
+| Option | Description |
+|---|---|
+| `--out <dir>` | Custom output directory |
+| `--skip` | Skip if job already exists |
+| `--template <pattern>` | Filename template |
+| `--dry-run` | Preview paths without writing |
+| `--by <field>` | Sort by: saved, deadline, company |
+| `--active` / `--expired` | Filter by deadline status |
+| `--tag <name>` | Filter by tag |
+| `--limit <n>` | Limit search results |
+| `--format <pdf\|html>` | Export format |
+| `--provider <name>` | LLM provider: ollama, openai |
+| `--model <name>` | LLM model name |
+| `--export` | Generate HTML stats report |
+| `--remove` / `--clear` | Tag removal flags |
 
-**See full documentation:** [docs/cli-reference.md](docs/cli-reference.md)
+**Full documentation:** [docs/cli-reference.md](docs/cli-reference.md)
+
+---
+
+## Documentation
+
+### Guides
+
+- **[CLI Reference](docs/cli-reference.md)** - Complete command documentation
+- **[Contributing Guide](CONTRIBUTING.md)** - How to contribute to JobSnap
+
+### Architecture
+
+- **[Core Module](core/README.md)** - Shared parsing, search, stats, LLM logic
+- **[LLM Providers](core/llm/README.md)** - AI integration architecture
+- **[Parser Plugins](core/parsers/README.md)** - Multi-platform parser system
+
+### Sections
+
+- [Output Contract](#output-contract) - Guaranteed schema stability
+- [How It Works](#how-it-works) - Dual-path parsing explained
+- [Configuration](#configuration) - Config files, env vars, LLM setup
+- [Extension Guide](#extension-guide) - Chrome extension usage
 
 ---
 
@@ -203,13 +246,32 @@ JobSnap v1.0 guarantees a **stable output format**. Changes require a major vers
   "title": "Senior Software Engineer",
   "company": "ABC Technologies Ltd.",
   "summary": "...",
-  "requirements": { ... },
-  "responsibilities_context": { ... },
+  "requirements": { "..." },
+  "responsibilities_context": { "..." },
   "company_information": "..."
 }
 ```
 
 **Optional fields:** `application_deadline`, `published`, `skills_expertise`, `compensation_other_benefits`, `read_before_apply`
+
+### index.jsonl Schema (v2.0)
+
+Each entry includes v2.0 fields for organization:
+
+```json
+{
+  "job_id": "1436685",
+  "title": "Senior Software Engineer",
+  "company": "ABC Technologies Ltd.",
+  "saved_at": "2024-12-25T10:30:00Z",
+  "tags": ["backend", "remote"],
+  "metadata": { "has_pdf": true, "has_ai_summary": false },
+  "content_hash": "...",
+  "paths": { "raw_html": "...", "job_json": "...", "job_md": "..." }
+}
+```
+
+Legacy v1.0 entries are automatically migrated to v2.0 format on read.
 
 ### job.md Headings
 
@@ -238,17 +300,21 @@ JobSnap uses **two complementary extraction methods** to ensure reliability:
 
 Even if BDJobs changes their page structure, JobSnap adapts.
 
-### Reparse Workflow
+### Parser Plugin Architecture (v4.0)
 
-```bash
-# Save with current parser
-jobsnap save "https://bdjobs.com/jobs/details/1436685"
-
-# Later: parser improves in v1.1
-jobsnap reparse jobs/1436685  # No re-download needed!
+```
+URL -> ParserRegistry.findParser(url) -> BdjobsParser | LinkedInParser
+                                              |
+                                         parse({ html, url })
+                                              |
+                                     Standardized job.json
 ```
 
-Since JobSnap saves `raw.html`, you can regenerate `job.json` and `job.md` with newer parser versions anytime.
+All parsers produce the same `job.json` schema. The `source` field differentiates providers. Adding a new job board requires only implementing the `JobParser` interface. See [core/parsers/README.md](core/parsers/README.md).
+
+### Index Consolidation (v2.1)
+
+The save flow uses `IndexManager` + `createIndexEntry()` to produce consistent index entries with `tags`, `metadata`, `content_hash`, and `paths` fields. Existing tags are preserved on re-save.
 
 ---
 
@@ -256,31 +322,51 @@ Since JobSnap saves `raw.html`, you can regenerate `job.json` and `job.md` with 
 
 ### Config File (`jobsnap.config.json`)
 
-Set defaults in your project root:
-
 ```json
 {
   "outputDir": "jobs",
   "template": "{title}_{company}_{job_id}.md",
-  "skip": false
+  "skip": false,
+  "llm": {
+    "provider": "ollama",
+    "model": "llama3.2",
+    "baseUrl": "http://localhost:11434",
+    "apiKey": ""
+  }
 }
 ```
 
-### Precedence Rules
-
-```
-CLI flags > jobsnap.config.json > .env > defaults
-```
-
-**Example:**
+### Environment Variables (`.env`)
 
 ```bash
-# Config has: outputDir = "jobs"
-# This command uses "./archive" instead:
-jobsnap save "..." --out ./archive
+OUTPUT_DIR=jobs
+JOBSNAP_LLM_PROVIDER=ollama
+JOBSNAP_LLM_MODEL=llama3.2
+JOBSNAP_LLM_BASE_URL=http://localhost:11434
+OPENAI_API_KEY=sk-...
 ```
 
-**Full configuration guide:** [docs/cli-reference.md](docs/cli-reference.md#configuration-files)
+### Precedence
+
+```
+CLI flags > jobsnap.config.json > .env > built-in defaults
+```
+
+### LLM Setup
+
+**Option A: Ollama (local, free)**
+```bash
+# Install Ollama: https://ollama.ai
+ollama pull llama3.2
+ollama serve
+jobsnap summarize jobs/1436685
+```
+
+**Option B: OpenAI API**
+```bash
+echo "OPENAI_API_KEY=sk-..." >> .env
+jobsnap summarize jobs/1436685 --provider openai --model gpt-4o-mini
+```
 
 ---
 
@@ -299,7 +385,7 @@ The Chrome extension uses the **same parser** as the CLI.
 ### Customization
 
 - **Filename parts:** Check/uncheck Title, Company, Job ID
-- **Defaults:** Right-click icon → Options
+- **Defaults:** Right-click icon -> Options
 
 ### Syncing Core Updates
 
@@ -309,58 +395,141 @@ If you modify `core/` files:
 npm run sync-extension
 ```
 
-Then reload the extension in Chrome.
+Then reload the extension in Chrome. Note: `core/llm/` is excluded from extension sync (CLI-only feature).
 
 ---
 
 ## Use Cases
 
-| Scenario                      | Solution                                                      |
-| ----------------------------- | ------------------------------------------------------------- |
-| **Preparing for interviews?** | Review all saved JDs in one folder. Grep for specific skills. |
-| **Tailoring your CV?**        | Extract common requirements from saved jobs.                  |
-| **Lost access to a JD?**      | Re-read anytime—no Pro subscription needed.                   |
-| **AI-powered analysis?**      | Feed Markdown to ChatGPT/Claude for career advice.            |
-| **Tracking applications?**    | Search `index.jsonl` for all jobs from a company.             |
+| Scenario | Solution |
+|---|---|
+| **Preparing for interviews?** | `jobsnap prep jobs/1436685` generates topic lists and questions |
+| **Tailoring your CV?** | `jobsnap gap jobs/1436685 resume.md` identifies skill gaps |
+| **Tracking deadlines?** | `jobsnap list --by deadline --active` shows urgent jobs first |
+| **Analyzing the market?** | `jobsnap stats` shows skill trends across all saved jobs |
+| **Lost access to a JD?** | Re-read anytime - no Pro subscription needed |
+| **Organizing applications?** | `jobsnap tag` + `jobsnap search` for fast lookups |
 
 ---
 
 ## Testing
 
 ```bash
-npm test
+npm test       # 92+ tests
+npm run lint   # ESLint check
 ```
 
 **Test coverage:**
 
-- ✅ Unit tests (core parser logic)
-- ✅ Schema validation (required fields)
-- ✅ Markdown contract (stable headings)
-- ✅ Fixture regression (real BDJobs pages)
+| Suite | Tests | Coverage |
+|---|---|---|
+| Parser (dual-path) | 5 | Core BDJobs parsing |
+| Schema (v1 + v2) | 8 | Validation, migration, entry creation |
+| Index consolidation | 4 | Save flow, tag preservation |
+| List/sort/filter | 5 | Deadline, company, tag filtering |
+| Tagging | 11 | Add, remove, clear, dedup, case normalization |
+| Search | 13 | Tokenize, score, rank, multi-word, skills |
+| Stats | 10 | Skills, companies, timeline, deadlines, tags |
+| LLM providers | 11 | Factory, config, availability |
+| Prompt templates | 5 | Summarize, gap, prep prompt construction |
+| Parser registry | 18 | Multi-platform dispatch, LinkedIn, Bangla |
+| Filename/Markdown | 4 | Template engine, heading contract |
+
+---
+
+## Architecture
+
+```
+jobsnap/
+  core/                    # Shared logic (pure functions)
+    parsers/               # Multi-platform parser plugins
+      base.js              # Abstract JobParser class
+      bdjobs.js            # BDJobs parser wrapper
+      linkedin.js          # LinkedIn parser
+      registry.js          # URL-based parser dispatch
+    llm/                   # LLM provider abstraction
+      provider.js          # Base provider interface
+      ollama.js            # Local Ollama support
+      openai-compatible.js # OpenAI/Groq/LM Studio
+      prompts.js           # Prompt templates
+      index.js             # Provider factory
+    schema.js              # Data validation + migration
+    index-manager.js       # index.jsonl operations
+    search.js              # Full-text search engine
+    stats.js               # Analytics functions
+    parseBdjobsHtml.js     # Legacy dual-path parser
+    renderJobMd.js         # Markdown generation
+    strings.js             # Text utilities + Bangla
+    ...
+  cli/                     # CLI interface
+    commands/              # Feature commands
+      list.js              # List with sort/filter
+      search.js            # Search UI
+      stats.js             # Dashboard + HTML export
+      tag.js               # Tagging system
+      summarize.js         # AI summary
+      gap.js               # CV gap analysis
+      prep.js              # Interview prep
+      export.js            # PDF/HTML export
+    run.js                 # Command router
+    save.js                # Save workflow
+    snapshot.js            # Persist to disk + index
+    config.js              # Config + LLM config resolution
+    ...
+  extension/               # Chrome MV3 extension
+    core/                  # Auto-synced from core/ (excludes llm/)
+    ...
+  tests/                   # 92+ tests
+  docs/                    # Documentation
+```
+
+See [docs/architecture.excalidraw](docs/architecture.excalidraw) for the full system diagram.
 
 ---
 
 ## Roadmap
 
-### v1.0 (Current) ✅
+### v1.0 - Foundation
 
 - Stable output contract
 - Dual-path parser with fallback
 - CLI + Chrome extension
 - Regression test suite
 
-### v2.0 (Finger crossed!)
+### v2.0 - Organization (shipped)
 
-- 🤖 **LLM-powered JD summaries** - Extract must-haves vs nice-to-haves
-- 📊 **CV gap analysis** - Compare resume against saved JDs
-- 📝 **Interview prep** - Auto-generate topic checklists
-- 🔍 **Local search** - Grep-like search with tagging
+- List with sorting/filtering (deadline, company, saved date)
+- PDF/HTML export with Puppeteer
+- Index schema v2.0 with automatic migration
 
-### v3.0+ (Future)
+### v2.1 - Index + Tagging (shipped)
 
-- 🌍 **Multi-platform** - LinkedIn, Glassdoor, etc.
-- 📄 **PDF export** - Customizable templates
-- 🇧🇩 **Bangla support** - Local job board compatibility
+- Consolidated index write path (IndexManager + createIndexEntry)
+- Tagging system with add/remove/clear/show
+
+### v2.2 - Search (shipped)
+
+- Zero-dependency full-text search with weighted scoring
+- Title and skills get bonus weight
+
+### v2.3 - Stats (shipped)
+
+- Terminal dashboard with ASCII bar charts
+- HTML report export with Chart.js
+
+### v3.0 - AI Intelligence (shipped)
+
+- LLM provider abstraction (Ollama + OpenAI-compatible)
+- Job summarization
+- CV gap analysis
+- Interview preparation
+
+### v4.0 - Multi-Platform (shipped)
+
+- Parser plugin architecture (JobParser + ParserRegistry)
+- LinkedIn support
+- Bangla text normalization
+- Generalized URL handling
 
 ---
 
@@ -383,14 +552,21 @@ JobSnap's dual-path parser adapts automatically. You can also re-parse old jobs 
 <details>
 <summary><b>Can I use this for other job boards?</b></summary>
 
-Not yet. v1.0 only supports BDJobs. Multi-platform support is planned for v3.0+. Contributions are welcomed!
+Yes! v4.0 added a parser plugin architecture. BDJobs and LinkedIn are supported. Adding a new job board requires implementing the `JobParser` interface in `core/parsers/`. See [core/parsers/README.md](core/parsers/README.md).
+
+</details>
+
+<details>
+<summary><b>How do I set up AI features?</b></summary>
+
+Install [Ollama](https://ollama.ai) for free local inference, or set `OPENAI_API_KEY` in your `.env` for cloud. See [Configuration](#llm-setup).
 
 </details>
 
 <details>
 <summary><b>Where is my data stored?</b></summary>
 
-Locally on your disk in the `jobs/` folder (or custom `--out` directory). JobSnap doesn't send data to external servers.
+Locally on your disk in the `jobs/` folder (or custom `--out` directory). JobSnap doesn't send data to external servers. LLM commands send job data to the configured provider only when explicitly invoked.
 
 </details>
 
@@ -410,27 +586,29 @@ Then optionally reparse old jobs: `jobsnap reparse jobs/<job_id>`
 
 ## Known Limitations
 
-- ⚠️ Only supports `https://bdjobs.com/jobs/details/<job_id>` format
-- ⚠️ No "Applied jobs" automation (manual URL input required)
-- ⚠️ English only (Bangla support planned for v3.0+)
+- LinkedIn parser relies on public page HTML (authenticated pages may have different structure)
+- LLM features require either Ollama running locally or an API key
+- Chrome extension currently supports BDJobs only
 
 ---
 
 ## Requirements
 
-- **Node.js 18+** (tested with Node 22)
+- **Node.js 18+** (tested with Node 18, 20, 22)
 - **Chrome browser** (for extension)
+- **Ollama** or **OpenAI API key** (optional, for AI features)
 
 ---
 
 ## Contributing
 
-Contributions are welcome! 🎉
+Contributions are welcome!
 
-- 🐛 **Report bugs** - Open an issue with reproduction steps
-- 💡 **Request features** - Describe your use case
-- 🔧 **Submit PRs** - See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
-- 📦 **Add fixtures** - Help test with real BDJobs pages
+- **Report bugs** - Open an issue with reproduction steps
+- **Request features** - Describe your use case
+- **Submit PRs** - See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
+- **Add parsers** - Implement `JobParser` for new job boards
+- **Add fixtures** - Help test with real job pages
 
 Please read our [Contributing Guide](CONTRIBUTING.md) before submitting pull requests.
 
@@ -451,5 +629,5 @@ Built to solve a real problem faced during my December 2023 job search in Bangla
 ---
 
 <div align="center">
-  <sub>Made with ❤️ for job seekers fighting paywalls</sub>
+  <sub>Made with love for job seekers fighting paywalls</sub>
 </div>
