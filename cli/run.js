@@ -8,6 +8,7 @@ import { saveJobSnapshot } from './save.js';
 import { listCommand } from './commands/list.js';
 import { exportCommand } from './commands/export.js';
 import { tagCommand } from './commands/tag.js';
+import { searchCommand } from './commands/search.js';
 
 const DEFAULT_OUTPUT_DIR = 'jobs';
 
@@ -20,6 +21,7 @@ Usage:
   jobsnap save <bdjobs_url> [--out <dir>] [--skip] [--template <pattern>] [--dry-run]
   jobsnap reparse <job_dir|raw_html> [--template <pattern>] [--dry-run]
   jobsnap list [--by <saved|deadline|company>] [--active] [--expired] [--tag <name>] [--out <dir>]
+  jobsnap search <query> [--limit <n>] [--out <dir>]
   jobsnap tag <job_id> [tags...] [--remove] [--clear]
   jobsnap export <job_dir> [--format <pdf|html>]
 
@@ -38,6 +40,8 @@ Examples:
   jobsnap list --active                     # Only jobs with future deadlines
   jobsnap list --expired                    # Only jobs past deadline
   jobsnap list --tag backend                # Filter by tag
+  jobsnap search "python backend"            # Search across all jobs
+  jobsnap search react --limit 5             # Limit results
   jobsnap tag 1436685                       # Show tags for a job
   jobsnap tag 1436685 backend remote        # Add tags
   jobsnap tag 1436685 backend --remove      # Remove a tag
@@ -112,6 +116,15 @@ function parseArgs(argv) {
         break;
       }
       result.tag = value;
+      continue;
+    }
+    if (token === '--limit') {
+      const value = args.shift();
+      if (!value || value.startsWith('-')) {
+        result.error = 'Missing value for --limit.';
+        break;
+      }
+      result.limit = parseInt(value, 10);
       continue;
     }
     if (token === '--remove') {
@@ -232,6 +245,29 @@ export async function runCli(argv, { projectRoot = process.cwd() } = {}) {
         active: parsed.active,
         expired: parsed.expired,
         tag: parsed.tag
+      });
+      return 0;
+    }
+
+    if (command === 'search') {
+      const query = rest.join(' ');
+      if (!query) {
+        // eslint-disable-next-line no-console
+        console.error('Missing search query.');
+        // eslint-disable-next-line no-console
+        console.error('Usage: jobsnap search <query> [--limit <n>]');
+        return ExitCode.INVALID_ARGS;
+      }
+
+      const env = await loadDotEnv(path.join(projectRoot, '.env'));
+      const outputRoot = path.resolve(
+        projectRoot,
+        parsed.out ?? configOutput ?? env.OUTPUT_DIR ?? DEFAULT_OUTPUT_DIR
+      );
+
+      await searchCommand(query, {
+        outputDir: outputRoot,
+        limit: parsed.limit
       });
       return 0;
     }
