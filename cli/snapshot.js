@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 
-import { ensureDir, updateIndex, writeJson, writeText } from './fs.js';
+import { IndexManager } from '../core/index-manager.js';
+import { createIndexEntry } from '../core/schema.js';
+import { ensureDir, writeJson, writeText } from './fs.js';
 import { CliError, ExitCode } from './errors.js';
 
 function sha256(text) {
@@ -22,14 +24,8 @@ export async function persistSnapshot({ job, html, markdown, outputRoot, jobDir,
     await writeJson(jsonPath, job);
     await writeText(mdPath, markdown);
 
-    const indexEntry = {
-      job_id: job.job_id,
+    const indexEntry = createIndexEntry(job, {
       url: job.url,
-      saved_at: savedAt,
-      title: job.title,
-      company: job.company,
-      application_deadline: job.application_deadline,
-      published: job.published,
       content_hash: sha256(markdown),
       paths: {
         raw_html: path.relative(outputRoot, rawHtmlPath),
@@ -37,13 +33,28 @@ export async function persistSnapshot({ job, html, markdown, outputRoot, jobDir,
         job_md: path.relative(outputRoot, mdPath)
       },
       parser_version: job.parser_version
-    };
+    });
+
+    // Override saved_at with the explicit timestamp (may differ from job.saved_at during reparse)
+    indexEntry.saved_at = savedAt;
 
     const indexPath = path.join(outputRoot, 'index.jsonl');
-    await updateIndex(indexPath, indexEntry);
+    const manager = new IndexManager(indexPath);
+
+    if (await manager.hasEntry(job.job_id)) {
+      // Preserve existing tags when re-saving
+      const existing = await manager.getEntry(job.job_id);
+      if (existing.tags && existing.tags.length > 0) {
+        indexEntry.tags = existing.tags;
+      }
+      await manager.updateEntry(job.job_id, indexEntry);
+    } else {
+      await manager.appendEntry(indexEntry);
+    }
 
     return { jobDir, mdPath, indexPath };
   } catch (err) {
+    if (err instanceof CliError) throw err;
     throw new CliError(`Write failed: ${err?.message ?? err}`, ExitCode.WRITE_FAILED);
   }
 }

@@ -7,6 +7,7 @@ import { reparseJobSnapshot } from './reparse.js';
 import { saveJobSnapshot } from './save.js';
 import { listCommand } from './commands/list.js';
 import { exportCommand } from './commands/export.js';
+import { tagCommand } from './commands/tag.js';
 
 const DEFAULT_OUTPUT_DIR = 'jobs';
 
@@ -19,6 +20,7 @@ Usage:
   jobsnap save <bdjobs_url> [--out <dir>] [--skip] [--template <pattern>] [--dry-run]
   jobsnap reparse <job_dir|raw_html> [--template <pattern>] [--dry-run]
   jobsnap list [--by <saved|deadline|company>] [--active] [--expired] [--tag <name>] [--out <dir>]
+  jobsnap tag <job_id> [tags...] [--remove] [--clear]
   jobsnap export <job_dir> [--format <pdf|html>]
 
 Examples:
@@ -36,6 +38,10 @@ Examples:
   jobsnap list --active                     # Only jobs with future deadlines
   jobsnap list --expired                    # Only jobs past deadline
   jobsnap list --tag backend                # Filter by tag
+  jobsnap tag 1436685                       # Show tags for a job
+  jobsnap tag 1436685 backend remote        # Add tags
+  jobsnap tag 1436685 backend --remove      # Remove a tag
+  jobsnap tag 1436685 --clear               # Clear all tags
   jobsnap export jobs/1436685               # Generate PDF (default)
   jobsnap export jobs/1436685 --format html # Generate HTML instead
 
@@ -106,6 +112,14 @@ function parseArgs(argv) {
         break;
       }
       result.tag = value;
+      continue;
+    }
+    if (token === '--remove') {
+      result.remove = true;
+      continue;
+    }
+    if (token === '--clear') {
+      result.clear = true;
       continue;
     }
     if (token === '--format') {
@@ -220,6 +234,30 @@ export async function runCli(argv, { projectRoot = process.cwd() } = {}) {
         tag: parsed.tag
       });
       return 0;
+    }
+
+    if (command === 'tag') {
+      const tagJobId = rest[0];
+      if (!tagJobId) {
+        // eslint-disable-next-line no-console
+        console.error('Missing job ID.');
+        // eslint-disable-next-line no-console
+        console.error('Usage: jobsnap tag <job_id> [tags...] [--remove] [--clear]');
+        return ExitCode.INVALID_ARGS;
+      }
+
+      const env = await loadDotEnv(path.join(projectRoot, '.env'));
+      const outputRoot = path.resolve(
+        projectRoot,
+        parsed.out ?? configOutput ?? env.OUTPUT_DIR ?? DEFAULT_OUTPUT_DIR
+      );
+      const tags = rest.slice(1);
+
+      return await tagCommand(tagJobId, tags, {
+        outputDir: outputRoot,
+        remove: parsed.remove,
+        clear: parsed.clear
+      });
     }
 
     if (command === 'export') {
