@@ -1,10 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { extractJobId } from '../core/extractJobId.js';
 import { buildFilename } from '../core/filename.js';
-import { parseBdjobsHtml } from '../core/parseBdjobsHtml.js';
 import { renderJobMd } from '../core/renderJobMd.js';
+import { createDefaultRegistry } from '../core/parsers/registry.js';
 import { CliError, ExitCode } from './errors.js';
 import { fetchHtml } from './fetch.js';
 import { persistSnapshot } from './snapshot.js';
@@ -34,10 +33,19 @@ export async function saveJobSnapshot({
   filenameTemplate = null,
   dryRun = false
 }) {
-  const jobId = extractJobId(url);
+  const registry = createDefaultRegistry();
+  const parser = registry.findParser(url);
+  if (!parser) {
+    throw new CliError(
+      `Unsupported URL. Supported sources: ${registry.getSources().join(', ')}`,
+      ExitCode.INVALID_ARGS
+    );
+  }
+
+  const jobId = parser.extractId(url);
   if (!jobId) {
     throw new CliError(
-      'Could not extract job_id from URL. Expected /jobs/details/<job_id>.',
+      `Could not extract job ID from URL: ${url}`,
       ExitCode.INVALID_ARGS
     );
   }
@@ -64,7 +72,7 @@ export async function saveJobSnapshot({
 
   const html = await fetchHtml(url);
   const savedAt = new Date().toISOString();
-  const job = parseBdjobsHtml({ html, url, savedAt, jobId });
+  const job = parser.parse({ html, url, savedAt, jobId });
   if (!job) {
     throw new CliError(
       'Parse failed: no job data extracted. The page may not be a job details page.',

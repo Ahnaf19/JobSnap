@@ -30,3 +30,33 @@ export function sanitizeFilenameSegment(input, { maxLength = 80 } = {}) {
   if (safe.length <= maxLength) return safe;
   return safe.slice(0, maxLength).replace(/_+$/g, '');
 }
+
+/**
+ * Normalizes Bangla/Unicode text for consistent processing.
+ * Handles Bangla Unicode range (U+0980-U+09FF) and mixed Bangla/English text.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+export function normalizeBangla(text) {
+  return String(text ?? '')
+    .normalize('NFC')
+    // Remove zero-width characters
+    .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+    // Normalize Bangla punctuation (danda to period)
+    .replace(/\u0964/g, '.')
+    .replace(/\u0965/g, '.')
+    // Collapse multiple spaces
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Checks if text contains Bangla characters.
+ *
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function containsBangla(text) {
+  return /[\u0980-\u09FF]/.test(String(text ?? ''));
+}
