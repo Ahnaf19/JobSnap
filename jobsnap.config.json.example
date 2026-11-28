@@ -1,0 +1,10 @@
+{
+  "outputDir": "jobs",
+  "filenameTemplate": "{title}_{company}_{job_id}.md",
+  "llm": {
+    "provider": "ollama",
+    "model": "llama3.2",
+    "baseUrl": "http://localhost:11434",
+    "apiKey": ""
+  }
+}
